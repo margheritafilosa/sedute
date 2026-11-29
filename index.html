@@ -100,6 +100,20 @@ details.card>summary::after{content:' ▾';color:var(--mute)}
 .days{display:flex;gap:4px;flex-wrap:wrap}
 .days label{flex-direction:row;align-items:center;gap:3px;font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 .days input{width:16px;height:16px}
+.earn{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.earn div{border-radius:10px;padding:12px 14px;border:1px solid var(--line)}
+.earn .inc{background:#e9f6ee;border-color:#cfe8d9}.earn .due{background:#fdf0e6;border-color:#f3d6c0}.earn .tot{background:#faf9f7}
+.earn b{display:block;font-size:clamp(22px,7vw,30px);line-height:1.1;white-space:nowrap;margin-top:2px}
+.earn .inc b{color:#1d6b46}.earn .due b{color:#9a3d0c}
+.split{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#eee;margin:4px 0 6px}
+.split i{display:block;height:100%}
+.chart{display:flex;align-items:flex-end;gap:8px;height:190px;padding-top:22px;border-bottom:1px solid var(--line)}
+.col{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.col .v{font-size:12px;color:var(--mute);white-space:nowrap;margin-bottom:3px}
+.stack{width:100%;max-width:56px;display:flex;flex-direction:column-reverse;border-radius:6px 6px 0 0;overflow:hidden}
+.stack i{display:block;width:100%}
+.xl{display:flex;gap:8px;margin-top:6px}.xl span{flex:1 1 0;text-align:center;font-size:12px;color:var(--mute);min-width:0}
+.leg{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:10px;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 @media(max-width:640px){
   main{padding:12px}
   .item{grid-template-columns:50px minmax(0,1fr)}
@@ -232,10 +246,12 @@ details.card>summary::after{content:' ▾';color:var(--mute)}
         <label>Mese<input type="month" id="gMese"></label>
         <button class="b" id="gCsv">Esporta il mese (CSV per Excel)</button>
       </div>
+      <div id="gEarn"></div>
       <div class="kpi" id="gKpi"></div>
     </div>
+    <div class="card"><h2 id="gChartT">Per settimana</h2><div id="gChart"></div></div>
     <div class="card"><h2>Da incassare (tutti i mesi)</h2><div class="scroll" id="gDebiti"></div></div>
-    <div class="card"><h2>Sedute del mese</h2><div class="scroll" id="gMov"></div></div>
+    <details class="card"><summary><strong>Sedute del mese, una per una</strong></summary><div class="scroll" id="gMov" style="margin-top:10px"></div></details>
   </section>
 
   <!-- MESSAGGI -->
@@ -349,7 +365,7 @@ const today=()=>ymd(new Date());
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const fmtDay=s=>parse(s).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 const fmtShort=s=>parse(s).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
-const eur=n=>(Math.round(n*100)/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const eur=n=>{const v=(Math.round((+n||0)*100)/100).toFixed(2).split('.');return (v[0].startsWith('-')?'-':'')+v[0].replace('-','').replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+v[1]+'\u00a0€';};
 const pz=id=>S.pazienti.find(p=>p.id===id);
 const fullName=p=>p?(p.cognome+' '+p.nome).trim():'(paziente eliminato)';
 const byName=(a,b)=>fullName(a).localeCompare(fullName(b),'it');
@@ -975,12 +991,12 @@ function renderPag(){
   if(!$('#gMese').value) $('#gMese').value=today().slice(0,7);
   const mese=$('#gMese').value;
   const ms=S.sedute.filter(s=>s.data.slice(0,7)===mese).sort(byTime);
+  renderEarn(mese,ms);
   const dov=ms.filter(dovuta);
   const inc=dov.filter(s=>s.pagato).reduce((a,s)=>a+importo(s),0);
   const da=dov.filter(s=>!s.pagato).reduce((a,s)=>a+importo(s),0);
   $('#gKpi').innerHTML='<div><span class="mute">Sedute fatte</span><b>'+ms.filter(s=>s.stato==='fatta').length+'</b></div>'+
-    '<div><span class="mute">Incassato</span><b>'+eur(inc)+'</b></div>'+
-    '<div><span class="mute">Da incassare</span><b>'+eur(da)+'</b></div>'+
+
     '<div><span class="mute">Disdette / saltate</span><b>'+ms.filter(s=>s.stato==='disdetta').length+' / '+ms.filter(s=>s.stato==='saltata').length+'</b></div>';
   const deb={};S.sedute.filter(s=>dovuta(s)&&!s.pagato&&importo(s)>0).forEach(s=>{(deb[s.pid]=deb[s.pid]||[]).push(s);});
   const ids=Object.keys(deb).filter(pz).sort((a,b)=>byName(pz(a),pz(b)));
@@ -995,6 +1011,34 @@ function renderPag(){
     '<td>'+(dovuta(s)?'<input type="checkbox" class="gPag"'+(s.pagato?' checked':'')+'>':'')+'</td></tr>').join('')+'</tbody></table>':'<p class="mute" style="margin:0">Nessuna seduta in questo mese.</p>';
 }
 $('#gMese').addEventListener('change',renderPag);
+function renderEarn(mese,ms){
+  const t=today();const cur=mese===t.slice(0,7);
+  const done=ms.filter(s=>dovuta(s)&&s.data<=t);
+  const inc=done.filter(s=>s.pagato).reduce((a,s)=>a+importo(s),0);
+  const due=done.filter(s=>!s.pagato).reduce((a,s)=>a+importo(s),0);
+  const tot=inc+due;const noTar=done.filter(s=>!importo(s)).length;
+  const daSegnare=ms.filter(s=>s.stato==='prevista'&&(s.data<t||(s.data===t&&s.ora<=nowHM()))).length;
+  const label=cur?'fino a oggi, '+parse(t).toLocaleDateString('it-IT',{day:'numeric',month:'long'}):parse(mese+'-01').toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+  $('#gEarn').innerHTML='<div class="mute" style="margin-bottom:8px">Sedute fatte '+esc(label)+'. Le sedute ancora da fare non sono contate.</div>'+
+    '<div class="earn"><div class="inc"><span class="mute">Incassato</span><b>'+eur(inc)+'</b></div><div class="due"><span class="mute">Da saldare</span><b>'+eur(due)+'</b></div><div class="tot"><span class="mute">Totale guadagnato</span><b>'+eur(tot)+'</b></div></div>'+
+    (tot?'<div class="split"><i style="width:'+(inc/tot*100)+'%;background:#2e9a62"></i><i style="width:'+(due/tot*100)+'%;background:#e58a3c"></i></div><div class="mute">'+Math.round(inc/tot*100)+'% già incassato</div>':'')+
+    (noTar?'<div class="warn" style="margin-top:6px">'+noTar+' sedute fatte senza tariffa: non sono nei totali. Aggiungi la tariffa nella scheda del paziente.</div>':'')+
+    (daSegnare?'<div class="warn" style="margin-top:6px">'+daSegnare+' sedute passate ancora da segnare (fatta/disdetta/saltata): finché non le segni non entrano nei conti.</div>':'');
+  // settimane del mese
+  const first=mese+'-01';const last=addDays(ymd(new Date(+mese.slice(0,4),+mese.slice(5,7),1)),-1);
+  const weeks=[];let ws=first;
+  while(ws<=last){let we=addDays(mondayOf(ws),6);if(we>last)we=last;weeks.push([ws,we]);ws=addDays(we,1);}
+  if(weeks.length>1&&weeks[0][0]===weeks[0][1]){weeks[1][0]=weeks[0][0];weeks.shift();}
+  const lw=weeks.length-1;if(lw>0&&weeks[lw][0]===weeks[lw][1]){weeks[lw-1][1]=weeks[lw][1];weeks.pop();}
+  const data=weeks.map(([a,b])=>{const l=done.filter(s=>s.data>=a&&s.data<=b);return{a:a,b:b,inc:l.filter(s=>s.pagato).reduce((x,s)=>x+importo(s),0),due:l.filter(s=>!s.pagato).reduce((x,s)=>x+importo(s),0),fut:a>t}});
+  const max=Math.max(1,...data.map(d=>d.inc+d.due));
+  const short=n=>n>=1000?(Math.round(n/100)/10).toLocaleString('it-IT')+'k':String(Math.round(n));
+  $('#gChart').innerHTML='<div class="chart">'+data.map(d=>{const v=d.inc+d.due;
+    return '<div class="col"><span class="v">'+(d.fut?'':v?short(v)+' €':'0')+'</span><div class="stack" style="height:'+(v/max*100)+'%">'+
+      '<i style="height:'+(v?d.inc/v*100:0)+'%;background:#2e9a62"></i><i style="height:'+(v?d.due/v*100:0)+'%;background:#e58a3c"></i></div></div>';}).join('')+'</div>'+
+    '<div class="xl">'+data.map(d=>'<span>'+parse(d.a).getDate()+'–'+parse(d.b).getDate()+'</span>').join('')+'</div>'+
+    '<div class="leg"><span><i style="background:#2e9a62"></i>incassato</span><span><i style="background:#e58a3c"></i>da saldare</span></div>';
+}
 $('#gMov').addEventListener('change',e=>{
   if(!e.target.classList.contains('gPag'))return;const s=S.sedute.find(x=>x.id===e.target.closest('tr').dataset.id);
   if(s){s.pagato=e.target.checked;save();renderPag();}
