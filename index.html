@@ -268,6 +268,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(91,75,214,.35);bo
         <label>Genitore 1: cellulare<input id="fGTel" placeholder="333 1234567" inputmode="tel"></label>
         <label>Genitore 2: nome (facoltativo)<input id="fG2Nome" placeholder="es. Sig. Bianchi"></label>
         <label>Genitore 2: cellulare<input id="fG2Tel" placeholder="333 7654321" inputmode="tel"></label>
+        <label>Conferme e disdette a<select id="fDConf"><option value="gen">Genitore</option><option value="paz">Paziente</option></select></label>
+        <label>Messaggi di pagamento a<select id="fDPag"><option value="gen">Genitore</option><option value="paz">Paziente</option></select></label>
       </div>
       <div class="row" style="margin-top:12px">
         <button class="b p" id="fSave">Salva paziente</button>
@@ -371,9 +373,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(91,75,214,.35);bo
     </div>
     <div class="card">
       <h2>Backup</h2>
-      <p class="mute">I dati stanno solo su questo dispositivo, dentro il browser. Se cancelli i dati di Safari o cambi telefono li perdi: fai un backup ogni settimana e salvalo in File o su iCloud Drive. Contiene nomi, numeri e pagamenti dei pazienti: trattalo come materiale riservato.</p>
+      <p class="mute">Una volta al giorno, quando l'app legge Google Calendar, salva da sola una copia dei dati nel tuo Google Drive (file "Backup app Sedute.json"). Contiene nomi, numeri e pagamenti dei pazienti: non condividere quel file.</p>
+      <div id="dInfo" style="margin-bottom:10px"></div>
+      <div class="row" style="margin-bottom:14px">
+        <button class="b p" id="dNow">Backup su Drive adesso</button>
+        <button class="b" id="dRest">Ripristina da Google Drive</button>
+      </div>
+      <div id="dMsg" style="margin-bottom:10px"></div>
+      <p class="mute" style="margin:0 0 8px">Oppure a mano, con un file:</p>
       <div class="row">
-        <button class="b p" id="bExp">Salva backup</button>
+        <button class="b" id="bExp">Salva backup su file</button>
         <label class="b" style="flex-direction:row;cursor:pointer;color:var(--ink);font-size:15px;align-items:center">Ripristina da backup<input type="file" id="bImp" accept=".json,application/json" class="hide"></label>
       </div>
       <div class="mute" id="bInfo" style="margin-top:8px"></div>
@@ -411,7 +420,7 @@ const MSG_TU='Ciao {nome}, ti avviso che lo studio resterà chiuso dal ... al ..
 const DEF={settings:{firma:'',indirizzo:'',prefisso:'39',durata:50,saltatePagate:false,tplLei:TPL_LEI,tplTu:TPL_TU,confLei:CONF_LEI,confTu:CONF_TU,msgLei:MSG_LEI,msgTu:MSG_TU,disdLei:DISD_LEI,disdTu:DISD_TU,confGen:CONF_GEN,promGen:PROM_GEN,disdGen:DISD_GEN,promOn:false,pagN:4,pagLei:PAG_LEI,pagTu:PAG_TU,pagGen:PAG_GEN,sedi:null,lastBackup:null,gClient:'',gCal:'',gCalName:'',gSince:null},
   pazienti:[],sedute:[],gmap:{},gser:{},gcache:null};
 const STATI={prevista:'Prevista',fatta:'Fatta',disdetta:'Disdetta',saltata:'Saltata senza avviso'};
-const G_SCOPE='https://www.googleapis.com/auth/calendar.readonly';
+const G_SCOPE='https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/drive.file';
 let S, storageOk=true, weekStart=null, aView='lista', gCals=null, gBusy=false;
 
 const $=s=>document.querySelector(s);
@@ -470,9 +479,10 @@ function banner(){
 
 /* ---------- soldi ---------- */
 function g2(p){return !!(p&&p.gTel&&p.g2Tel&&p.gDef===1);}
-function telOf(p){return p?(p.gTel?(g2(p)?p.g2Tel:p.gTel):(p.tel||'')):'';}
+function toGen(p,k){return !!(p&&p.gTel&&((k==='pag'?p.destPag:p.destConf)!=='paz'));}
+function telOf(p,k){return p?(toGen(p,k||'conf')?(g2(p)?p.g2Tel:p.gTel):(p.tel||'')):'';}
 function gName(p){return p?(g2(p)?(p.g2Nome||''):(p.gNome||'')):'';}
-function genSw(p){return p&&p.gTel&&p.g2Tel?'<button class="b s gSw" data-pid="'+esc(p.id)+'" title="Cambia genitore">A: '+esc(gName(p)||(g2(p)?'genitore 2':'genitore 1'))+' ⇄</button>':'';}
+function genSw(p,k){return p&&toGen(p,k||'conf')&&p.g2Tel?'<button class="b s gSw" data-pid="'+esc(p.id)+'" title="Cambia genitore">A: '+esc(gName(p)||(g2(p)?'genitore 2':'genitore 1'))+' ⇄</button>':'';}
 function importo(s){if(s.importo!=null&&s.importo!=='')return +s.importo;const p=pz(s.pid);return p&&p.tariffa?+p.tariffa:0;}
 function dovuta(s){return s.stato==='fatta'||(s.stato==='saltata'&&S.settings.saltatePagate);}
 
@@ -530,19 +540,19 @@ function fill(tpl,map){
     .replace(/ {2,}/g,' ').replace(/ +([,.;:])/g,'$1').split('\n').map(l=>l.replace(/[ \t]+$/,'')).filter((l,i,arr)=>l!==''||(i>0&&arr[i-1]!=='')).join('\n').trim();
 }
 function luogoText(sd,p){
-  const tu=p.forma==='tu'&&!p.gTel;const ln=linkOf(sd,p);
+  const tu=p.forma==='tu'&&!toGen(p,'conf');const ln=linkOf(sd,p);
   if(modalita(sd,p)==='online') return ' online'+(ln?(tu?'. Ecco il link: ':'. Il link per collegarsi è: ')+ln:'');
   const se=sedeFor(sd.data);if(se) return ' presso '+se.luogo;
   return S.settings.indirizzo?' presso lo studio in '+S.settings.indirizzo:'';
 }
 function buildDisd(sd){
   const p=pz(sd.pid);if(!p) return '';
-  if(p.gTel) return fill(S.settings.disdGen,{genitore:gName(p),nome:p.nome,cognome:p.cognome,quando:quando(sd.data),ora:sd.ora,firma:S.settings.firma});
+  if(toGen(p,'conf')) return fill(S.settings.disdGen,{genitore:gName(p),nome:p.nome,cognome:p.cognome,quando:quando(sd.data),ora:sd.ora,firma:S.settings.firma});
   return fill(p.forma==='tu'?S.settings.disdTu:S.settings.disdLei,{nome:p.nome,cognome:p.cognome,quando:quando(sd.data),ora:sd.ora,firma:S.settings.firma});
 }
 function buildMsg(sd){
   const p=pz(sd.pid);if(!p) return '';
-  if(p.gTel) return fill(S.settings.promGen,{genitore:gName(p),nome:p.nome,cognome:p.cognome,quando:quando(sd.data),ora:sd.ora,luogo:luogoText(sd,p),firma:S.settings.firma});
+  if(toGen(p,'conf')) return fill(S.settings.promGen,{genitore:gName(p),nome:p.nome,cognome:p.cognome,quando:quando(sd.data),ora:sd.ora,luogo:luogoText(sd,p),firma:S.settings.firma});
   return fill(p.forma==='tu'?S.settings.tplTu:S.settings.tplLei,{nome:p.nome,cognome:p.cognome,quando:quando(sd.data),ora:sd.ora,luogo:luogoText(sd,p),firma:S.settings.firma,indirizzo:S.settings.indirizzo,link:linkOf(sd,p)});
 }
 function stepFromRrule(rr){
@@ -564,9 +574,9 @@ function buildConf(s,single){
   if(r){
     const wd=parse(s.data).toLocaleDateString('it-IT',{weekday:'long'});
     const freq=r.step===7?'ogni '+wd:r.step===14?(wd==='domenica'?'una domenica sì e una no':'un '+wd+' sì e uno no'):'ricorrenti';
-    app=(p.gTel?'gli appuntamenti di '+p.nome+' ':'i nostri appuntamenti ')+freq+' alle ore '+s.ora+(r.last?', da '+fmtDay(s.data)+' a '+fmtDay(r.last):', a partire da '+fmtDay(s.data));
-  } else app=(p.gTel?'l\'appuntamento di '+p.nome+' di ':'il nostro appuntamento di ')+fmtDay(s.data)+' alle ore '+s.ora;
-  if(p.gTel) return fill(S.settings.confGen,{genitore:gName(p),nome:p.nome,cognome:p.cognome,appuntamento:app,luogo:luogoText(s,p),calendario:gcalUrl(s,r),firma:S.settings.firma});
+    app=(toGen(p,'conf')?'gli appuntamenti di '+p.nome+' ':'i nostri appuntamenti ')+freq+' alle ore '+s.ora+(r.last?', da '+fmtDay(s.data)+' a '+fmtDay(r.last):', a partire da '+fmtDay(s.data));
+  } else app=(toGen(p,'conf')?'l\'appuntamento di '+p.nome+' di ':'il nostro appuntamento di ')+fmtDay(s.data)+' alle ore '+s.ora;
+  if(toGen(p,'conf')) return fill(S.settings.confGen,{genitore:gName(p),nome:p.nome,cognome:p.cognome,appuntamento:app,luogo:luogoText(s,p),calendario:gcalUrl(s,r),firma:S.settings.firma});
   return fill(p.forma==='tu'?S.settings.confTu:S.settings.confLei,{nome:p.nome,cognome:p.cognome,appuntamento:app,luogo:luogoText(s,p),calendario:gcalUrl(s,r),firma:S.settings.firma});
 }
 function sameGroup(s,x,single){const r=single?null:serieInfo(s);return x.id===s.id||(r&&x.serie===s.serie&&x.data>=s.data);}
@@ -575,7 +585,7 @@ function confBox(s,withSkip,single){
   return '<div class="confbox" data-id="'+s.id+'" data-single="'+(single?'1':'')+'">'+
     '<div style="margin-bottom:6px"><strong>'+esc(fullName(p))+'</strong> <span class="mute">'+esc(fmtShort(s.data)+' · '+s.ora)+(r?' · serie':'')+(s.spostata?' · spostata':'')+'</span>'+
     (r&&r.count?'<div class="mute">'+r.count+' sedute: il link le salva tutte nel suo calendario</div>':r?'<div class="mute">Serie ricorrente: il link la salva intera nel suo calendario</div>':'')+'</div>'+
-    (single&&s.serie?'<div class="mute">Solo questa seduta</div>':'')+(p&&p.gTel?'<div class="mute" style="margin-bottom:4px">Al genitore '+(p.g2Tel?genSw(p):esc(p.gNome||''))+'</div>':'')+
+    (single&&s.serie?'<div class="mute">Solo questa seduta</div>':'')+(p&&toGen(p,'conf')?'<div class="mute" style="margin-bottom:4px">Al genitore '+(p.g2Tel?genSw(p):esc(p.gNome||''))+'</div>':'')+
     '<textarea class="cm" rows="5">'+esc(buildConf(s,single))+'</textarea>'+
     '<div class="row" style="margin-top:8px;align-items:center"><a class="wa'+(num?'':' off')+'" target="_blank" rel="noopener" href="#">'+(s.confermata?'Inviata · riapri':'Invia conferma su WhatsApp')+'</a>'+
     '<button class="b s ics2">'+(mobile()?'Condividi invito calendario':'Scarica invito (.ics)')+'</button>'+
@@ -671,7 +681,7 @@ async function gSync(auto){
     if(!S.settings.gSince)S.settings.gSince=new Date().toISOString();
     const res=gProcess();
     await gFetchSeries();
-    save();gMsg('Aggiornato. '+res);render();
+    save();gMsg('Aggiornato. '+res);render();driveBackup(false);
   }catch(err){
     if(err.message==='AUTH'){gMsg('Accesso a Google scaduto: tocca "Aggiorna da Google".',true);}
     else gMsg('Non riesco a leggere Google Calendar ('+err.message+'). Controlla la connessione e riprova.',true);
@@ -724,6 +734,75 @@ $('#iCal').addEventListener('change',()=>{
   document.querySelector('#nav button[data-tab=prom]').click();gSync(false);
 });
 
+/* ---------- BACKUP AUTOMATICO SU GOOGLE DRIVE ---------- */
+const DRIVE_NAME='Backup app Sedute.json';
+async function gReq(url,opts){
+  const t=gTok();if(!t)throw new Error('AUTH');
+  opts=opts||{};opts.headers=Object.assign({Authorization:'Bearer '+t},opts.headers||{});
+  const r=await fetch(url,opts);
+  if(r.status===401){lsDel('g_tok');throw new Error('AUTH');}
+  if(r.status===403){let j=null;try{j=await r.json();}catch(e){}const m=JSON.stringify(j||'');
+    if(/insufficient|scope/i.test(m))throw new Error('SCOPE');
+    if(/accessNotConfigured|has not been used|disabled/i.test(m))throw new Error('API');
+    throw new Error('errore 403');}
+  if(r.status===404)throw new Error('404');
+  if(!r.ok)throw new Error('errore '+r.status);
+  return r;
+}
+function driveErr(e){
+  return e.message==='AUTH'?'Accesso a Google scaduto: il backup riparte al prossimo accesso.':
+    e.message==='SCOPE'?'Per il backup su Drive serve un nuovo permesso: vai in Impostazioni e tocca "Collega Google".':
+    e.message==='API'?'Su Google Cloud va attivata la "Google Drive API" per il progetto Sedute.':
+    'Backup su Drive non riuscito ('+e.message+').';
+}
+async function driveFind(){
+  const q=encodeURIComponent("name='"+DRIVE_NAME+"' and trashed=false");
+  const r=await gReq('https://www.googleapis.com/drive/v3/files?q='+q+'&orderBy=modifiedTime%20desc&fields=files(id,modifiedTime)&spaces=drive');
+  const j=await r.json();return (j.files||[])[0]||null;
+}
+async function driveBackup(force){
+  if(!gTok()||!S.settings.gClient)return false;
+  const last=S.settings.lastDrive?new Date(S.settings.lastDrive):null;
+  if(!force&&last&&Date.now()-last<20*3600*1000)return false;
+  try{
+    const when=new Date().toISOString();S.settings.lastDrive=when;S.settings.lastBackup=when;
+    const body=JSON.stringify(S);
+    let id=S.settings.driveId;
+    if(id){
+      try{await gReq('https://www.googleapis.com/upload/drive/v3/files/'+encodeURIComponent(id)+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:body});}
+      catch(e){if(e.message!=='404')throw e;id=null;}
+    }
+    if(!id){
+      const f=await driveFind();
+      if(f){id=f.id;await gReq('https://www.googleapis.com/upload/drive/v3/files/'+encodeURIComponent(id)+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:body});}
+      else{
+        const b='sedute'+uid();
+        const mp='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:DRIVE_NAME,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
+        const r=await gReq('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp});
+        id=(await r.json()).id;
+      }
+    }
+    S.settings.driveId=id;S.settings.driveErr='';save();renderBackupInfo();renderBackup();return true;
+  }catch(e){S.settings.lastDrive=last?last.toISOString():null;S.settings.driveErr=driveErr(e);save();renderBackupInfo();renderBackup();return false;}
+}
+async function driveRestore(){
+  if(!gTok()){gAuth();return;}
+  const m=$('#dMsg');m.className='mute';m.textContent='Cerco il backup su Google Drive…';
+  try{
+    const f=await driveFind();
+    if(!f){m.className='warn';m.textContent='Nessun backup trovato su Google Drive.';return;}
+    const r=await gReq('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(f.id)+'?alt=media');
+    const d=await r.json();
+    if(!d||!Array.isArray(d.pazienti)||!Array.isArray(d.sedute))throw new Error('file non valido');
+    if(!confirm('Sostituire i dati di questo dispositivo con il backup di Google Drive del '+new Date(f.modifiedTime).toLocaleString('it-IT')+' ('+d.pazienti.length+' pazienti, '+d.sedute.length+' sedute)?')){m.textContent='';return;}
+    S=d;migrate();S.settings.driveId=f.id;save();render();m.className='ok';m.textContent='Dati ripristinati da Google Drive.';
+  }catch(e){m.className='err';m.textContent=driveErr(e);}
+}
+function renderBackupInfo(){
+  const el=$('#dInfo');if(!el)return;const st=S.settings;
+  el.innerHTML=!st.gClient?'Collega Google (sopra) per attivare il backup automatico su Google Drive.':
+    (st.driveErr?'<span class="err">'+esc(st.driveErr)+'</span>':st.lastDrive?'Backup automatico su Google Drive attivo. Ultimo: '+esc(new Date(st.lastDrive).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'.':'Il primo backup su Drive parte al prossimo aggiornamento da Google.');
+}
 /* ---------- OGGI ---------- */
 function renderGoogle(){
   const on=!!S.settings.gClient;
@@ -767,7 +846,7 @@ function buildPag(p){
   const un=unpaidOf(p.id);const tot=un.reduce((a,s)=>a+importo(s)-(s.coperto||0),0);
   const date=un.map(s=>parse(s.data).toLocaleDateString('it-IT',{day:'numeric',month:'long'})).join(', ');
   const m={nome:p.nome,cognome:p.cognome,genitore:gName(p),n:un.length,date:date,totale:eur(tot).replace('\u00a0',' '),firma:S.settings.firma};
-  return fill(p.gTel?S.settings.pagGen:(p.forma==='tu'?S.settings.pagTu:S.settings.pagLei),m);
+  return fill(toGen(p,'pag')?S.settings.pagGen:(p.forma==='tu'?S.settings.pagTu:S.settings.pagLei),m);
 }
 function textFor(it){return it.type==='conf'?buildConf(it.s):it.type==='disd'?buildDisd(it.s):it.type==='pag'?buildPag(pz(it.s.pid)):buildMsg(it.s);}
 function renderSend(){
@@ -777,14 +856,14 @@ function renderSend(){
   $('#confAll').classList.toggle('hide',items.filter(i=>i.type==='conf').length<3);
   if(!items.length){$('#sendList').innerHTML='<p class="mute" style="margin:0">Niente da inviare.'+(sentTm?' Promemoria di domani già mandati: '+sentTm+'.':'')+'</p>';return;}
   $('#sendList').innerHTML=items.map(it=>{
-    const s=it.s,p=pz(s.pid),num=waNum(telOf(p)),txt=textFor(it),mod=modalita(s,p);
+    const k=it.type==='pag'?'pag':'conf';const s=it.s,p=pz(s.pid),num=waNum(telOf(p,k)),txt=textFor(it),mod=modalita(s,p);
     const info=it.type==='pag'?it.un.length+' sedute da saldare · '+eur(it.un.reduce((a,x)=>a+importo(x)-(x.coperto||0),0)):(it.type==='prom'?'domani':fmtShort(s.data))+' · '+s.ora;
     const extra=(it.r?' · serie':'')+(s.spostata&&it.type==='conf'?' · spostata':'')+(mod==='online'?' · online':'');
     const warns=((it.type==='conf'||it.type==='prom')&&noStudio(s)?'<div class="warn">Attenzione: quel giorno non sei in nessuno studio. È online?</div>':'')+
       ((it.type==='conf'||it.type==='prom')&&mod==='online'&&!linkOf(s,p)?'<div class="warn">Seduta online senza link: aggiungi Meet all\'evento su Google o il link nella scheda.</div>':'');
     return '<div class="send" data-id="'+s.id+'" data-type="'+it.type+'"><div class="sh"><div style="min-width:0;flex:1 1 180px"><strong>'+esc(fullName(p))+'</strong><span class="pill '+it.type+'">'+LBL[it.type]+'</span>'+
-      '<div class="mute">'+esc(info+extra)+(p.gTel&&!p.g2Tel?' · al genitore'+(p.gNome?' ('+p.gNome+')':''):'')+'</div>'+warns+'</div>'+
-      '<div class="sb">'+genSw(p)+(num?'<a class="wa" target="_blank" rel="noopener" href="'+esc(waUrl(num,txt))+'">WhatsApp</a>':'<button class="b s goEdit" data-pid="'+esc(s.pid)+'" style="color:var(--warn)">Manca il cellulare</button>')+
+      '<div class="mute">'+esc(info+extra)+(p.gTel?(toGen(p,k)?(p.g2Tel?'':' · al genitore'+(p.gNome?' ('+p.gNome+')':'')):' · a '+p.nome):'')+'</div>'+warns+'</div>'+
+      '<div class="sb">'+genSw(p,k)+(num?'<a class="wa" target="_blank" rel="noopener" href="'+esc(waUrl(num,txt))+'">WhatsApp</a>':'<button class="b s goEdit" data-pid="'+esc(s.pid)+'" style="color:var(--warn)">Manca il cellulare</button>')+
       '<button class="b s sEdit">Testo</button><button class="b s sDone" title="Segna come fatto senza inviare">Fatto</button></div></div>'+
       '<div class="se hide"><textarea class="st" rows="6">'+esc(txt)+'</textarea>'+
       (it.type==='conf'?'<button class="b s ics3" style="margin-top:6px">'+(mobile()?'Condividi invito calendario':'Scarica invito (.ics)')+'</button>':'')+'</div></div>';
@@ -804,14 +883,14 @@ $('#sendList').addEventListener('click',e=>{
   if(e.target.closest('.ics3')){shareFile('appuntamento-'+s.data+'.ics',icsText(s,serieInfo(s)),'text/calendar');return;}
   if(e.target.closest('.sDone')){markSent(type,s);renderProm();return;}
   const a=e.target.closest('a.wa');if(!a)return;
-  const p=pz(s.pid);a.href=waUrl(waNum(telOf(p)),row.querySelector('textarea.st').value);
+  const p=pz(s.pid);a.href=waUrl(waNum(telOf(p,type==='pag'?'pag':'conf')),row.querySelector('textarea.st').value);
   markSent(type,s);
   setTimeout(()=>{a.classList.add('sent');a.textContent='Inviato';setTimeout(renderProm,1200);},250);
 });
 function needBackup(){if(!S.pazienti.length)return'';const lb=S.settings.lastBackup;
   if(!lb)return'Non hai ancora fatto un backup.';const d=Math.floor((new Date()-new Date(lb))/864e5);
   return d>=7?'Ultimo backup '+d+' giorni fa.':'';}
-function renderBackup(){const t=needBackup();$('#bkCard').classList.toggle('hide',!t);$('#bkTxt').textContent=t?t+' Sul telefono è l\'unica protezione dei dati.':'';}
+function renderBackup(){const t=S.settings.driveErr?S.settings.driveErr:needBackup();$('#bkCard').classList.toggle('hide',!t);$('#bkTxt').textContent=S.settings.driveErr?t:(t?t+' Sul telefono è l\'unica protezione dei dati.':'');}
 function doBackup(){S.settings.lastBackup=new Date().toISOString();save();shareFile('backup-sedute-'+today()+'.json',JSON.stringify(S),'application/json');}
 $('#bkBtn').onclick=()=>{doBackup();renderProm();};
 $('#confAll').onclick=()=>{
@@ -1009,7 +1088,7 @@ $('#aPaz').addEventListener('change',renderList);
 
 /* ---------- PAZIENTI ---------- */
 function clearForm(){
-  ['fId','fNome','fCognome','fTel','fLink','fTar','fGNome','fGTel','fG2Nome','fG2Tel','fMet'].forEach(i=>$('#'+i).value='');$('#fMin').checked=false;$('#fGenRow').classList.add('hide');
+  ['fId','fNome','fCognome','fTel','fLink','fTar','fGNome','fGTel','fG2Nome','fG2Tel','fMet'].forEach(i=>$('#'+i).value='');$('#fMin').checked=false;$('#fGenRow').classList.add('hide');$('#fDConf').value='gen';$('#fDPag').value='gen';
   $('#fForma').value='lei';$('#fMod').value='studio';
   $('#fTitle').textContent='Nuovo paziente';$('#fCancel').classList.add('hide');$('#fMsg').textContent='';
 }
@@ -1019,7 +1098,8 @@ $('#fSave').onclick=()=>{
   const tar=$('#fTar').value;
   const min=$('#fMin').checked;
   if(min&&!$('#fGTel').value.trim()){$('#fMsg').textContent='Manca il cellulare del genitore.';return;}
-  const data={gNome:min?$('#fGNome').value.trim():'',gTel:min?$('#fGTel').value.trim():'',g2Nome:min?$('#fG2Nome').value.trim():'',g2Tel:min?$('#fG2Tel').value.trim():'',metodo:$('#fMet').value,nome:nome,cognome:cognome,tel:$('#fTel').value.trim(),forma:$('#fForma').value,modalita:$('#fMod').value,link:$('#fLink').value.trim(),tariffa:tar===''?null:+tar};
+  if(min&&($('#fDConf').value==='paz'||$('#fDPag').value==='paz')&&!$('#fTel').value.trim()){$('#fMsg').textContent='Per mandare messaggi al paziente serve il suo cellulare.';return;}
+  const data={gNome:min?$('#fGNome').value.trim():'',gTel:min?$('#fGTel').value.trim():'',g2Nome:min?$('#fG2Nome').value.trim():'',g2Tel:min?$('#fG2Tel').value.trim():'',metodo:$('#fMet').value,destConf:min?$('#fDConf').value:'gen',destPag:min?$('#fDPag').value:'gen',nome:nome,cognome:cognome,tel:$('#fTel').value.trim(),forma:$('#fForma').value,modalita:$('#fMod').value,link:$('#fLink').value.trim(),tariffa:tar===''?null:+tar};
   const id=$('#fId').value;
   if(id) Object.assign(pz(id),data); else S.pazienti.push(Object.assign({id:uid()},data));
   save();clearForm();renderPaz();
@@ -1036,7 +1116,7 @@ function renderPaz(){
     const tot=f+d+sa;const pct=tot?Math.round((d+sa)/tot*100)+'%':'—';
     const next=ss.filter(s=>s.data>=t&&s.stato==='prevista').sort(byTime)[0];
     return '<tr data-id="'+p.id+'"><td style="white-space:nowrap"><strong class="pName" style="cursor:pointer;text-decoration:underline dotted">'+esc(fullName(p))+'</strong><span class="tag'+(p.modalita==='online'?' on':'')+'">'+(p.forma==='tu'?'tu':'Lei')+' · '+(p.modalita==='online'?'online':'studio')+'</span></td>'+
-      '<td style="white-space:nowrap">'+(p.gTel?esc(p.gTel)+' <span class="mute">genitore'+(p.g2Tel?' (+1)':'')+'</span>':p.tel?esc(p.tel):'<span class="warn">manca</span>')+'</td>'+
+      '<td style="white-space:nowrap">'+(p.gTel?esc(p.gTel)+' <span class="mute">genitore'+(p.g2Tel?' (+1)':'')+'</span>'+(p.destConf==='paz'||p.destPag==='paz'?'<div class="mute">'+(p.destConf==='paz'?'conferme al paziente':'conferme al genitore')+' · '+(p.destPag==='paz'?'pagamenti al paziente':'pagamenti al genitore')+'</div>':''):p.tel?esc(p.tel):'<span class="warn">manca</span>')+'</td>'+
       '<td class="n">'+(p.tariffa?eur(p.tariffa)+(p.metodo?'<div class="mute">'+esc(p.metodo)+'</div>':''):'<span class="warn">manca</span>')+'</td><td class="n">'+f+'</td><td class="n">'+d+'</td><td class="n">'+sa+'</td><td class="n">'+pct+'</td>'+
       '<td style="white-space:nowrap;text-transform:capitalize">'+(next?esc(fmtShort(next.data)+' · '+next.ora):'<span class="mute">—</span>')+'</td>'+
       '<td style="white-space:nowrap;text-align:right"><button class="b s pEdit">Modifica</button> <button class="b s d pDel">Elimina</button></td></tr>';
@@ -1050,7 +1130,7 @@ $('#pzList').addEventListener('click',e=>{
   }
   if(e.target.classList.contains('pEdit')){
     $('#fId').value=p.id;$('#fNome').value=p.nome;$('#fCognome').value=p.cognome;$('#fTel').value=p.tel;
-    $('#fMin').checked=!!p.gTel;$('#fGNome').value=p.gNome||'';$('#fGTel').value=p.gTel||'';$('#fG2Nome').value=p.g2Nome||'';$('#fG2Tel').value=p.g2Tel||'';$('#fMet').value=p.metodo||'';$('#fGenRow').classList.toggle('hide',!p.gTel);
+    $('#fMin').checked=!!p.gTel;$('#fGNome').value=p.gNome||'';$('#fGTel').value=p.gTel||'';$('#fG2Nome').value=p.g2Nome||'';$('#fG2Tel').value=p.g2Tel||'';$('#fMet').value=p.metodo||'';$('#fDConf').value=p.destConf||'gen';$('#fDPag').value=p.destPag||'gen';$('#fGenRow').classList.toggle('hide',!p.gTel);
     $('#fForma').value=p.forma;$('#fMod').value=p.modalita;$('#fLink').value=p.link||'';$('#fTar').value=p.tariffa==null?'':p.tariffa;
     $('#fTitle').textContent='Modifica: '+fullName(p);$('#fCancel').classList.remove('hide');window.scrollTo(0,0);
   } else if(e.target.classList.contains('pDel')){
@@ -1232,6 +1312,7 @@ function renderImp(){
   $('#iGC').value=st.confGen;$('#iGP').value=st.promGen;$('#iGD').value=st.disdGen;
   $('#iLei').value=st.tplLei;$('#iTu').value=st.tplTu;$('#iCLei').value=st.confLei;$('#iCTu').value=st.confTu;$('#iDLei').value=st.disdLei;$('#iDTu').value=st.disdTu;$('#iMsg').textContent='';
   renderSedi(st.sedi);
+  renderBackupInfo();
   $('#bInfo').textContent=st.lastBackup?'Ultimo backup: '+new Date(st.lastBackup).toLocaleString('it-IT'):'Nessun backup fatto finora.';
 }
 $('#mapDone').addEventListener('click',e=>{
@@ -1254,6 +1335,8 @@ $('#sedeAdd').onclick=()=>{const l=readSedi();l.push({giorni:[],luogo:''});rende
 $('#sediList').addEventListener('click',e=>{if(!e.target.classList.contains('sedeDel'))return;e.target.closest('.sede').remove();});
 $('#iReset').onclick=()=>{$('#iLei').value=TPL_LEI;$('#iTu').value=TPL_TU;$('#iCLei').value=CONF_LEI;$('#iCTu').value=CONF_TU;$('#iDLei').value=DISD_LEI;$('#iDTu').value=DISD_TU;$('#iPLei').value=PAG_LEI;$('#iPTu').value=PAG_TU;$('#iPGen').value=PAG_GEN;$('#iGC').value=CONF_GEN;$('#iGP').value=PROM_GEN;$('#iGD').value=DISD_GEN;$('#iMsg').textContent='Testi ripristinati: premi Salva per confermarli.';};
 $('#bExp').onclick=()=>{doBackup();renderImp();};
+$('#dNow').onclick=async()=>{if(!gTok()){gAuth();return;}$('#dMsg').className='mute';$('#dMsg').textContent='Salvo su Google Drive…';const ok=await driveBackup(true);$('#dMsg').className=ok?'ok':'err';$('#dMsg').textContent=ok?'Fatto.':'';renderImp();};
+$('#dRest').onclick=driveRestore;
 $('#bImp').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{
@@ -1292,6 +1375,7 @@ else{
   render();
   if(back) gSync(false);
   else if(S.settings.gCal&&gTok()&&(!S.gcache||Date.now()-new Date(S.gcache.at)>5*60000)) gSync(true);
+  else if(gTok()) driveBackup(false);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.settings.gCal&&gTok()&&S.gcache&&Date.now()-new Date(S.gcache.at)>5*60000)gSync(true);});
 })();
