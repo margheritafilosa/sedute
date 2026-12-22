@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sedute">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f6f5f2">
+<meta name="theme-color" content="#f4f3f8">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>Sedute</title>
@@ -88,7 +88,7 @@ code{background:#efeee9;padding:1px 5px;border-radius:4px;font-size:13px;overflo
 .sh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .sb{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;margin-left:4px;font-weight:600}
-.pill.conf{background:#e3f1ea;color:#1d6b46}.pill.prom{background:#e8eefc;color:#2848a8}.pill.disd{background:#fdeee6;color:#9a3d0c}
+.pill.conf{background:#e3f1ea;color:#1d6b46}.pill.prom{background:#e8eefc;color:#2848a8}.pill.disd{background:#fdeee6;color:#9a3d0c}.pill.pag{background:#fff3cd;color:#7a5a00}
 .se{margin-top:8px}
 .prev{color:var(--mute);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 details.card>summary{cursor:pointer;list-style:none}
@@ -121,17 +121,51 @@ details.card>summary::after{content:' ▾';color:var(--mute)}
   .row>label{flex:1 1 140px}
   .row>label.inline{flex:0 1 auto}
 }
+
+/* ---- tema un po' più pop ---- */
+:root{--bg:#f4f3f8;--ink:#241f3b;--mute:#736d87;--line:#ece5f2;--acc:#5b4bd6;--coral:#ff7a59;--sun:#ffc94d;--mint:#2fbf98;--sky:#4ea8ff;--pink:#ff5c8a}
+body{background:var(--bg)}
+h1{font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--ink);display:flex;align-items:center;gap:10px}
+h1 .dots{display:inline-flex;gap:4px}h1 .dots i{width:10px;height:10px;border-radius:50%;display:block}
+h2{font-weight:700}
+nav{border-bottom:0;gap:6px;padding:2px 0 4px}
+nav button{border:0;border-radius:999px;padding:8px 15px;background:rgba(255,255,255,.7);color:var(--mute);font-weight:600}
+nav button.on{background:var(--acc);color:#fff;border-bottom-color:transparent;box-shadow:0 4px 12px rgba(91,75,214,.25)}
+.card{border:0;border-radius:18px;box-shadow:0 1px 0 var(--line),0 8px 24px rgba(91,75,214,.07)}
+#gCard{border-top:4px solid var(--sky)}#sendCard{border-top:4px solid var(--coral)}#chiudiCard{border-top:4px solid var(--sun)}#bkCard{border-top:4px solid var(--pink)}#mapCard{border-top:4px solid var(--acc)}#payCard{border-top:4px solid var(--mint)}
+.b{border-radius:12px;font-weight:600}
+.b.p{background:var(--acc);border-color:var(--acc);box-shadow:0 3px 10px rgba(91,75,214,.22)}
+a.wa{border-radius:12px;box-shadow:0 3px 10px rgba(31,157,85,.25)}
+a.wa.sent{box-shadow:none}
+input,select,textarea{border-radius:12px;border-color:#e6def0}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(91,75,214,.35);border-color:var(--acc)}
+.tag{background:#efeaff;color:#5b4bd6;font-weight:600}
+.tag.on{background:#e1f1ff;color:#1f6fc2}
+.tag.g{background:#fff1cc;color:#8a5a00}
+.pill{border-radius:999px;padding:2px 9px}
+.pill.conf{background:#dcf5ec;color:#167a5c}.pill.disd{background:#ffe5dc;color:#b4401c}.pill.pag{background:#fff0c2;color:#8a5a00}.pill.prom{background:#e1f1ff;color:#1f6fc2}
+.wcol{background:#fff;border-color:var(--line);border-radius:14px}
+.wcol.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.wcol.today .whead{color:var(--acc)}
+.wb{border-radius:10px;border-left-color:var(--acc);background:#f6f3ff}
+.wb.st-fatta{background:#e8f8f1}.wb.st-saltata{background:#fff1e6}.wb.st-disdetta{background:#f3f2f5}
+.earn div{border:0;border-radius:16px}
+.earn .inc{background:linear-gradient(135deg,#dcf7ec,#c4f0de)}.earn .due{background:linear-gradient(135deg,#ffe8dc,#ffd5c4)}.earn .tot{background:linear-gradient(135deg,#efeaff,#e2dbff)}
+.earn .tot b{color:var(--acc)}
+.banner{border-radius:14px}
+.confbox{background:#f6f3ff;border-color:#e2dbff;border-radius:14px}
+.sede{border-radius:14px;background:#fffaf5}
+.st-fatta{background:#eefaf4}
 </style>
 </head>
 <body>
 <header>
-  <h1>Sedute</h1>
+  <h1>Sedute <span class="dots"><i style="background:var(--coral)"></i><i style="background:var(--sun)"></i><i style="background:var(--mint)"></i><i style="background:var(--acc)"></i></span></h1>
   <nav id="nav">
     <button data-tab="prom" class="on">Oggi</button>
     <button data-tab="agenda">Agenda</button>
     <button data-tab="paz">Pazienti</button>
     <button data-tab="pag">Pagamenti</button>
-    <button data-tab="msg">Messaggi</button>
     <button data-tab="imp">Impostazioni</button>
   </nav>
 </header>
@@ -175,40 +209,39 @@ details.card>summary::after{content:' ▾';color:var(--mute)}
   <!-- AGENDA -->
   <section id="tab-agenda" class="hide">
     <div class="card">
-      <h2>Nuova seduta a mano</h2>
-      <p class="mute" style="margin-top:0" id="manualHint"></p>
-      <div class="row">
-        <label>Paziente<select id="sPaz"></select></label>
-        <label>Data<input type="date" id="sData"></label>
-        <label>Ora<input type="time" id="sOra" value="15:00" step="300"></label>
-        <label>Modalità<select id="sMod"><option value="">Come da scheda</option><option value="studio">In studio</option><option value="online">Online</option></select></label>
-        <label>Ripetizione<select id="sRip"><option value="0">Solo questa</option><option value="7">Ogni settimana</option><option value="14">Ogni 2 settimane</option></select></label>
-        <label id="sNWrap" class="hide">Quante sedute<input type="number" id="sN" value="8" min="1" max="60" class="mini"></label>
-        <button class="b p" id="sAdd">Aggiungi</button>
+      <div class="row" style="margin-bottom:12px;align-items:center">
+        <button class="b s" id="wPrev">&larr;</button>
+        <button class="b s" id="wNow">Oggi</button>
+        <button class="b s" id="wNext">&rarr;</button>
+        <strong id="wLabel" style="flex:1 1 auto"></strong>
+        <button class="b p" id="sOpen" title="Nuova seduta a mano" style="font-size:20px;line-height:1;padding:6px 14px">+</button>
       </div>
-      <div id="sMsg" style="margin-top:8px"></div>
+      <div id="sForm" class="hide" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px">
+        <h2>Nuova seduta a mano</h2>
+        <p class="mute" style="margin-top:0" id="manualHint"></p>
+        <div class="row">
+          <label>Paziente<select id="sPaz"></select></label>
+          <label>Data<input type="date" id="sData"></label>
+          <label>Ora<input type="time" id="sOra" value="15:00" step="300"></label>
+          <label>Modalità<select id="sMod"><option value="">Come da scheda</option><option value="studio">In studio</option><option value="online">Online</option></select></label>
+          <label>Ripetizione<select id="sRip"><option value="0">Solo questa</option><option value="7">Ogni settimana</option><option value="14">Ogni 2 settimane</option></select></label>
+          <label id="sNWrap" class="hide">Quante sedute<input type="number" id="sN" value="8" min="1" max="60" class="mini"></label>
+          <button class="b p" id="sAdd">Aggiungi</button>
+        </div>
+        <div id="sMsg" style="margin-top:8px"></div>
+      </div>
+      <div class="mute" style="margin-bottom:6px">Tocca una seduta per mandare la conferma.</div>
+      <div class="week" id="wGrid"></div>
+      <div id="wConf"></div>
     </div>
     <div class="card">
-      <div class="sub" id="aView"><button data-v="lista" class="on">Lista</button><button data-v="sett">Settimana</button></div>
-      <div id="vSett" class="hide">
-        <div class="row" style="margin-bottom:12px">
-          <button class="b s" id="wPrev">&larr;</button>
-          <button class="b s" id="wNow">Questa settimana</button>
-          <button class="b s" id="wNext">&rarr;</button>
-          <strong id="wLabel"></strong>
-        </div>
-        <div class="mute" style="margin-bottom:6px">Tocca una seduta per mandare la conferma.</div>
-        <div class="week" id="wGrid"></div>
-        <div id="wConf"></div>
+      <h2>Elenco</h2>
+      <div class="row" style="margin-bottom:10px">
+        <label>Dal<input type="date" id="aFrom"></label>
+        <label>Paziente<select id="aPaz"></select></label>
       </div>
-      <div id="vLista">
-        <div class="row" style="margin-bottom:10px">
-          <label>Dal<input type="date" id="aFrom"></label>
-          <label>Paziente<select id="aPaz"></select></label>
-        </div>
-        <div class="mute" id="aCount"></div>
-        <div id="aList"></div>
-      </div>
+      <div class="mute" id="aCount"></div>
+      <div id="aList"></div>
     </div>
   </section>
 
@@ -276,21 +309,6 @@ details.card>summary::after{content:' ▾';color:var(--mute)}
     <div class="card"><h2>Esporta per il commercialista</h2><div class="row"><button class="b" id="gCsv2">Incassi del mese (CSV)</button><button class="b" id="gCsv">Sedute del mese (CSV)</button></div></div>
   </section>
 
-  <!-- MESSAGGI -->
-  <section id="tab-msg" class="hide">
-    <div class="card">
-      <h2>Messaggio a più pazienti</h2>
-      <p class="mute" style="margin-top:0">Segnaposto: <code>{nome}</code> <code>{cognome}</code> <code>{firma}</code>. WhatsApp gratis non permette invii di massa: ti preparo un pulsante per ogni paziente.</p>
-      <label>Testo per chi dai del Lei<textarea id="mLei"></textarea></label>
-      <label style="margin-top:10px">Testo per chi dai del tu<textarea id="mTu"></textarea></label>
-      <div class="row" style="margin-top:12px">
-        <label>Destinatari<select id="mDest"><option value="30">Con sedute nei prossimi 30 giorni</option><option value="60">Con sedute nei prossimi 60 giorni</option><option value="all">Tutti i pazienti</option></select></label>
-        <button class="b p" id="mGo">Prepara i messaggi</button>
-      </div>
-    </div>
-    <div class="card hide" id="mCard"><div class="mute" id="mCount" style="margin-bottom:6px"></div><div id="mList"></div></div>
-  </section>
-
   <!-- IMPOSTAZIONI -->
   <section id="tab-imp" class="hide">
     <div class="card">
@@ -305,8 +323,6 @@ details.card>summary::after{content:' ▾';color:var(--mute)}
         <button class="b" id="gCalsReload">Ricarica elenco</button>
       </div>
       <div id="gSetMsg" class="mute" style="margin-top:8px"></div>
-      <h2 style="margin-top:18px">Titoli collegati</h2>
-      <div id="mapDone" class="mute"></div>
     </div>
     <div class="card">
       <h2>Dati dello studio</h2>
@@ -321,6 +337,7 @@ details.card>summary::after{content:' ▾';color:var(--mute)}
       <div id="sediList"></div>
       <button class="b s" id="sedeAdd">+ Aggiungi studio</button>
       <div class="row" style="margin-top:12px"><label class="inline"><input type="checkbox" id="iSalt"> Le sedute saltate senza avviso si pagano</label></div>
+      <div class="row" style="margin-top:8px;align-items:center"><span>Per chi paga in contanti, prepara il messaggio di pagamento dopo</span><input type="number" id="iPagN" min="0" max="30" class="mini" inputmode="numeric"><span>sedute da saldare (0 = mai)</span></div>
       <div class="row" style="margin-top:8px"><label class="inline"><input type="checkbox" id="iProm"> Proponi anche il promemoria la sera prima (oltre alla conferma)</label></div>
     </div>
     <div class="card">
@@ -332,6 +349,11 @@ details.card>summary::after{content:' ▾';color:var(--mute)}
       <p class="mute">Segnaposto: <code>{nome}</code> <code>{cognome}</code> <code>{appuntamento}</code> <code>{luogo}</code> <code>{calendario}</code> (link per salvarla in calendario) <code>{firma}</code></p>
       <label>Lei<textarea id="iCLei"></textarea></label>
       <label style="margin-top:10px">Tu<textarea id="iCTu"></textarea></label>
+      <h2 style="margin-top:18px">Testo per ricordare il pagamento</h2>
+      <p class="mute">Segnaposto: <code>{nome}</code> <code>{cognome}</code> <code>{n}</code> (numero di sedute) <code>{date}</code> <code>{totale}</code> <code>{firma}</code>; per i genitori anche <code>{genitore}</code></p>
+      <label>Lei<textarea id="iPLei"></textarea></label>
+      <label style="margin-top:10px">Tu<textarea id="iPTu"></textarea></label>
+      <label style="margin-top:10px">Genitore<textarea id="iPGen"></textarea></label>
       <h2 style="margin-top:18px">Testi per i genitori (pazienti minorenni)</h2>
       <p class="mute">Usati quando nella scheda del paziente c'è il cellulare di un genitore. Segnaposto: <code>{genitore}</code> <code>{nome}</code> (del paziente) e gli stessi degli altri testi.</p>
       <label>Conferma<textarea id="iGC"></textarea></label>
@@ -356,6 +378,10 @@ details.card>summary::after{content:' ▾';color:var(--mute)}
       </div>
       <div class="mute" id="bInfo" style="margin-top:8px"></div>
     </div>
+    <div class="card">
+      <h2>Titoli del calendario collegati ai pazienti</h2>
+      <div id="mapDone" class="mute"></div>
+    </div>
   </section>
 </main>
 
@@ -375,11 +401,14 @@ const DISD_TU='Ciao {nome}, ho segnato la disdetta della seduta di {quando} alle
 const CONF_GEN='Gentile {genitore}, le confermo {appuntamento}{luogo}.\nPer salvare in calendario: {calendario}\nCordiali saluti,\n{firma}';
 const PROM_GEN='Gentile {genitore}, le ricordo l\'appuntamento di {nome} di {quando} alle ore {ora}{luogo}.\nIn caso di imprevisti la prego di avvisarmi.\nCordiali saluti,\n{firma}';
 const DISD_GEN='Gentile {genitore}, ho registrato la disdetta della seduta di {nome} di {quando} alle ore {ora}. Se desidera recuperarla, mi indichi le vostre disponibilità e troviamo un altro orario.\nCordiali saluti,\n{firma}';
+const PAG_LEI='Gentile {nome} {cognome}, le ricordo che ad oggi abbiamo svolto {n} sedute ({date}), per un totale di {totale} da saldare. Può portarli alla prossima seduta.\nCordiali saluti,\n{firma}';
+const PAG_TU='Ciao {nome}, ti ricordo che ad oggi abbiamo fatto {n} sedute ({date}), per un totale di {totale} da saldare. Puoi portarli alla prossima seduta.\nA presto,\n{firma}';
+const PAG_GEN='Gentile {genitore}, le ricordo che ad oggi abbiamo svolto {n} sedute con {nome} ({date}), per un totale di {totale} da saldare. Può portarli alla prossima seduta.\nCordiali saluti,\n{firma}';
 const SEDI_DEF=[{giorni:[2,3],luogo:'lo studio di via Pietro Maestri 3 (zona Corso Francia)'},{giorni:[4],luogo:'il Centro di Terapia Metacognitiva Interpersonale, via Orazio 3'}];
 const GG=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
 const MSG_LEI='Gentile {nome} {cognome}, la informo che lo studio resterà chiuso dal ... al .... Le sedute riprenderanno regolarmente da ....\nCordiali saluti,\n{firma}';
 const MSG_TU='Ciao {nome}, ti avviso che lo studio resterà chiuso dal ... al .... Ci rivediamo da ....\nA presto,\n{firma}';
-const DEF={settings:{firma:'',indirizzo:'',prefisso:'39',durata:50,saltatePagate:false,tplLei:TPL_LEI,tplTu:TPL_TU,confLei:CONF_LEI,confTu:CONF_TU,msgLei:MSG_LEI,msgTu:MSG_TU,disdLei:DISD_LEI,disdTu:DISD_TU,confGen:CONF_GEN,promGen:PROM_GEN,disdGen:DISD_GEN,promOn:false,sedi:null,lastBackup:null,gClient:'',gCal:'',gCalName:'',gSince:null},
+const DEF={settings:{firma:'',indirizzo:'',prefisso:'39',durata:50,saltatePagate:false,tplLei:TPL_LEI,tplTu:TPL_TU,confLei:CONF_LEI,confTu:CONF_TU,msgLei:MSG_LEI,msgTu:MSG_TU,disdLei:DISD_LEI,disdTu:DISD_TU,confGen:CONF_GEN,promGen:PROM_GEN,disdGen:DISD_GEN,promOn:false,pagN:4,pagLei:PAG_LEI,pagTu:PAG_TU,pagGen:PAG_GEN,sedi:null,lastBackup:null,gClient:'',gCal:'',gCalName:'',gSince:null},
   pazienti:[],sedute:[],gmap:{},gser:{},gcache:null};
 const STATI={prevista:'Prevista',fatta:'Fatta',disdetta:'Disdetta',saltata:'Saltata senza avviso'};
 const G_SCOPE='https://www.googleapis.com/auth/calendar.readonly';
@@ -569,7 +598,6 @@ document.addEventListener('click',e=>{
   if(box){const s=S.sedute.find(x=>x.id===box.dataset.id);if(s){box.outerHTML=confBox(s,false,box.dataset.single==='1');return;}}
   const cr=b.closest('#chiudiList .srow');
   if(cr){const s=S.sedute.find(x=>x.id===cr.dataset.id);if(s){afterClose(cr,s);return;}}
-  if(b.closest('#mList')){$('#mGo').click();return;}
   render();
 },true);
 function editPaz(pid){showTab('paz');const tr=document.querySelector('#pzList tr[data-id="'+pid+'"] .pEdit');if(tr)tr.click();setTimeout(()=>$('#fTel').focus(),50);}
@@ -723,11 +751,25 @@ function sendItems(){
   S.sedute.filter(s=>s.data>=t&&s.stato==='prevista'&&!s.confermata&&pz(s.pid)).sort(byTime).forEach(s=>{
     const r=serieInfo(s);const k=r?s.serie:s.id;if(seen.has(k))return;seen.add(k);out.push({type:'conf',s:s,r:r});});
   S.sedute.filter(s=>s.stato==='disdetta'&&s.disdAt&&!s.disdInviato&&s.data>=addDays(t,-14)&&pz(s.pid)).sort(byTime).forEach(s=>out.push({type:'disd',s:s}));
+  recalc();const N=+S.settings.pagN||0;
+  if(N>0)S.pazienti.filter(p=>p.metodo==='contanti').forEach(p=>{
+    const un=S.sedute.filter(s=>s.pid===p.id&&dovuta(s)&&s.data<=t&&!s.pagato&&importo(s)>0).sort(byTime);
+    if(p.pagAvviso&&un.length<p.pagAvviso.n)p.pagAvviso=null;
+    const base=p.pagAvviso?p.pagAvviso.n:0;
+    if(un.length>=N&&un.length-base>=N)out.push({type:'pag',s:un[un.length-1],un:un});
+  });
   if(S.settings.promOn)S.sedute.filter(s=>s.data===tm&&s.stato==='prevista'&&!s.inviato&&s.confermata&&pz(s.pid)).sort(byTime).forEach(s=>out.push({type:'prom',s:s}));
   return out;
 }
-const LBL={conf:'Conferma',prom:'Promemoria',disd:'Disdetta'};
-function textFor(it){return it.type==='conf'?buildConf(it.s):it.type==='disd'?buildDisd(it.s):buildMsg(it.s);}
+const LBL={conf:'Conferma',prom:'Promemoria',disd:'Disdetta',pag:'Pagamento'};
+function unpaidOf(pid){recalc();const t=today();return S.sedute.filter(s=>s.pid===pid&&dovuta(s)&&s.data<=t&&!s.pagato&&importo(s)>0).sort(byTime);}
+function buildPag(p){
+  const un=unpaidOf(p.id);const tot=un.reduce((a,s)=>a+importo(s)-(s.coperto||0),0);
+  const date=un.map(s=>parse(s.data).toLocaleDateString('it-IT',{day:'numeric',month:'long'})).join(', ');
+  const m={nome:p.nome,cognome:p.cognome,genitore:gName(p),n:un.length,date:date,totale:eur(tot).replace('\u00a0',' '),firma:S.settings.firma};
+  return fill(p.gTel?S.settings.pagGen:(p.forma==='tu'?S.settings.pagTu:S.settings.pagLei),m);
+}
+function textFor(it){return it.type==='conf'?buildConf(it.s):it.type==='disd'?buildDisd(it.s):it.type==='pag'?buildPag(pz(it.s.pid)):buildMsg(it.s);}
 function renderSend(){
   const items=sendItems();const t=today();
   const sentTm=S.sedute.filter(s=>s.data===addDays(t,1)&&s.inviato).length;
@@ -736,10 +778,10 @@ function renderSend(){
   if(!items.length){$('#sendList').innerHTML='<p class="mute" style="margin:0">Niente da inviare.'+(sentTm?' Promemoria di domani già mandati: '+sentTm+'.':'')+'</p>';return;}
   $('#sendList').innerHTML=items.map(it=>{
     const s=it.s,p=pz(s.pid),num=waNum(telOf(p)),txt=textFor(it),mod=modalita(s,p);
-    const info=(it.type==='prom'?'domani':fmtShort(s.data))+' · '+s.ora;
+    const info=it.type==='pag'?it.un.length+' sedute da saldare · '+eur(it.un.reduce((a,x)=>a+importo(x)-(x.coperto||0),0)):(it.type==='prom'?'domani':fmtShort(s.data))+' · '+s.ora;
     const extra=(it.r?' · serie':'')+(s.spostata&&it.type==='conf'?' · spostata':'')+(mod==='online'?' · online':'');
-    const warns=(it.type!=='disd'&&noStudio(s)?'<div class="warn">Attenzione: quel giorno non sei in nessuno studio. È online?</div>':'')+
-      (it.type!=='disd'&&mod==='online'&&!linkOf(s,p)?'<div class="warn">Seduta online senza link: aggiungi Meet all\'evento su Google o il link nella scheda.</div>':'');
+    const warns=((it.type==='conf'||it.type==='prom')&&noStudio(s)?'<div class="warn">Attenzione: quel giorno non sei in nessuno studio. È online?</div>':'')+
+      ((it.type==='conf'||it.type==='prom')&&mod==='online'&&!linkOf(s,p)?'<div class="warn">Seduta online senza link: aggiungi Meet all\'evento su Google o il link nella scheda.</div>':'');
     return '<div class="send" data-id="'+s.id+'" data-type="'+it.type+'"><div class="sh"><div style="min-width:0;flex:1 1 180px"><strong>'+esc(fullName(p))+'</strong><span class="pill '+it.type+'">'+LBL[it.type]+'</span>'+
       '<div class="mute">'+esc(info+extra)+(p.gTel&&!p.g2Tel?' · al genitore'+(p.gNome?' ('+p.gNome+')':''):'')+'</div>'+warns+'</div>'+
       '<div class="sb">'+genSw(p)+(num?'<a class="wa" target="_blank" rel="noopener" href="'+esc(waUrl(num,txt))+'">WhatsApp</a>':'<button class="b s goEdit" data-pid="'+esc(s.pid)+'" style="color:var(--warn)">Manca il cellulare</button>')+
@@ -751,6 +793,7 @@ function renderSend(){
 function markSent(type,s){
   if(type==='conf'){const tm=addDays(today(),1);S.sedute.forEach(x=>{if(sameGroup(s,x)){x.confermata=true;x.spostata=false;if(x.data<=tm)x.inviato=true;}});}
   else if(type==='disd') s.disdInviato=true;
+  else if(type==='pag'){const p=pz(s.pid);if(p)p.pagAvviso={n:unpaidOf(p.id).length,data:today()};}
   else s.inviato=true;
   save();
 }
@@ -883,15 +926,11 @@ $('#sAdd').onclick=()=>{
   m.innerHTML=(n===1?'Seduta aggiunta.':n+' sedute aggiunte.')+(clash.length?'<br>Attenzione, alla stessa ora c\'è già qualcuno: '+esc(clash.join('; ')):'')+confBox(first,false);
   weekStart=mondayOf(data);renderAgenda();
 };
-$('#aView').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-v]');if(!b)return;aView=b.dataset.v;
-  document.querySelectorAll('#aView button').forEach(x=>x.classList.toggle('on',x===b));renderAgenda();
-});
+$('#sOpen').onclick=()=>{const f=$('#sForm');f.classList.toggle('hide');$('#sOpen').textContent=f.classList.contains('hide')?'+':'×';};
 function renderAgenda(){
   pazOptions($('#sPaz'),false);pazOptions($('#aPaz'),true);
   $('#manualHint').textContent=S.settings.gCal?'Le sedute del calendario "'+S.settings.gCalName+'" arrivano da sole: usa questo solo per quelle che non metti su Google.':'';
-  $('#vSett').classList.toggle('hide',aView!=='sett');$('#vLista').classList.toggle('hide',aView!=='lista');
-  if(aView==='sett') renderWeek(); else renderList();
+  renderWeek();renderList();
 }
 function renderWeek(){
   if(!weekStart) weekStart=mondayOf(today());
@@ -1177,28 +1216,6 @@ $('#gCsv2').onclick=()=>{
   shareFile('incassi-'+mese+'.csv','\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv');
 };
 
-/* ---------- MESSAGGI ---------- */
-function renderMsgTab(){$('#mLei').value=S.settings.msgLei;$('#mTu').value=S.settings.msgTu;}
-$('#mGo').onclick=()=>{
-  S.settings.msgLei=$('#mLei').value;S.settings.msgTu=$('#mTu').value;save();
-  const v=$('#mDest').value,t=today();let list=[...S.pazienti];
-  if(v!=='all'){const lim=addDays(t,+v);list=list.filter(p=>S.sedute.some(s=>s.pid===p.id&&s.data>=t&&s.data<=lim&&s.stato!=='disdetta'));}
-  list.sort(byName);
-  $('#mCard').classList.remove('hide');$('#mCount').textContent=list.length+' pazienti';
-  $('#mList').innerHTML=list.length?list.map(p=>{
-    const num=waNum(telOf(p));const txt=p.gTel?fill(S.settings.msgLei,{nome:gName(p),cognome:'',firma:S.settings.firma}):fill(p.forma==='tu'?S.settings.msgTu:S.settings.msgLei,{nome:p.nome,cognome:p.cognome,firma:S.settings.firma});
-    return '<div class="item" data-id="'+p.id+'" style="grid-template-columns:minmax(0,1fr) auto"><div><strong>'+esc(fullName(p))+'</strong>'+genSw(p)+(num?'':' <span class="warn">manca il cellulare</span>')+
-      '<textarea class="pm" rows="4" style="margin-top:6px">'+esc(txt)+'</textarea></div>'+
-      '<div><a class="wa'+(num?'':' off')+'" target="_blank" rel="noopener" href="'+(num?esc(waUrl(num,txt)):'#')+'">WhatsApp</a></div></div>';
-  }).join(''):'<p class="mute" style="margin:0">Nessun paziente corrisponde.</p>';
-};
-$('#mList').addEventListener('click',e=>{
-  const a=e.target.closest('a.wa');if(!a)return;const it=a.closest('.item');const p=pz(it.dataset.id);
-  if(!p){e.preventDefault();return;}
-  a.href=waUrl(waNum(telOf(p)),it.querySelector('textarea').value);
-  setTimeout(()=>{a.classList.add('sent');a.textContent='Aperto';},300);
-});
-
 /* ---------- IMPOSTAZIONI ---------- */
 function renderImp(){
   const st=S.settings;
@@ -1211,7 +1228,7 @@ function renderImp(){
   $('#mapDone').innerHTML=mk.length?'<div class="scroll"><table><tbody>'+mk.map(k=>{const v=S.gmap[k];
     return '<tr data-k="'+esc(k)+'"><td>"'+esc(k)+'"</td><td>'+(v==='x'?'<span class="mute">ignorato</span>':esc(fullName(pz(v))))+'</td><td style="text-align:right"><button class="b s unmap">Scollega</button></td></tr>';}).join('')+'</tbody></table></div>':'Nessuno per ora.';
   $('#iFirma').value=st.firma;$('#iInd').value=st.indirizzo;$('#iPref').value=st.prefisso;$('#iDur').value=st.durata;
-  $('#iSalt').checked=!!st.saltatePagate;$('#iProm').checked=!!st.promOn;
+  $('#iSalt').checked=!!st.saltatePagate;$('#iProm').checked=!!st.promOn;$('#iPagN').value=st.pagN;$('#iPLei').value=st.pagLei;$('#iPTu').value=st.pagTu;$('#iPGen').value=st.pagGen;
   $('#iGC').value=st.confGen;$('#iGP').value=st.promGen;$('#iGD').value=st.disdGen;
   $('#iLei').value=st.tplLei;$('#iTu').value=st.tplTu;$('#iCLei').value=st.confLei;$('#iCTu').value=st.confTu;$('#iDLei').value=st.disdLei;$('#iDTu').value=st.disdTu;$('#iMsg').textContent='';
   renderSedi(st.sedi);
@@ -1224,7 +1241,7 @@ $('#mapDone').addEventListener('click',e=>{
 });
 $('#iSave').onclick=()=>{
   Object.assign(S.settings,{firma:$('#iFirma').value.trim(),indirizzo:$('#iInd').value.trim(),prefisso:($('#iPref').value.replace(/\D/g,'')||'39'),
-    durata:Math.max(5,+$('#iDur').value||50),saltatePagate:$('#iSalt').checked,promOn:$('#iProm').checked,confGen:$('#iGC').value,promGen:$('#iGP').value,disdGen:$('#iGD').value,tplLei:$('#iLei').value,tplTu:$('#iTu').value,confLei:$('#iCLei').value,confTu:$('#iCTu').value,
+    durata:Math.max(5,+$('#iDur').value||50),saltatePagate:$('#iSalt').checked,promOn:$('#iProm').checked,pagN:Math.max(0,+$('#iPagN').value||0),pagLei:$('#iPLei').value,pagTu:$('#iPTu').value,pagGen:$('#iPGen').value,confGen:$('#iGC').value,promGen:$('#iGP').value,disdGen:$('#iGD').value,tplLei:$('#iLei').value,tplTu:$('#iTu').value,confLei:$('#iCLei').value,confTu:$('#iCTu').value,
     gClient:$('#iClient').value.trim(),disdLei:$('#iDLei').value,disdTu:$('#iDTu').value,sedi:readSedi()});
   save();$('#iMsg').textContent='Salvato.';
 };
@@ -1235,7 +1252,7 @@ function renderSedi(list){
 function readSedi(){return [...document.querySelectorAll('#sediList .sede')].map(el=>({giorni:[...el.querySelectorAll('.days input:checked')].map(i=>+i.value),luogo:el.querySelector('.sLuogo').value.trim()})).filter(x=>x.luogo);}
 $('#sedeAdd').onclick=()=>{const l=readSedi();l.push({giorni:[],luogo:''});renderSedi(l);};
 $('#sediList').addEventListener('click',e=>{if(!e.target.classList.contains('sedeDel'))return;e.target.closest('.sede').remove();});
-$('#iReset').onclick=()=>{$('#iLei').value=TPL_LEI;$('#iTu').value=TPL_TU;$('#iCLei').value=CONF_LEI;$('#iCTu').value=CONF_TU;$('#iDLei').value=DISD_LEI;$('#iDTu').value=DISD_TU;$('#iGC').value=CONF_GEN;$('#iGP').value=PROM_GEN;$('#iGD').value=DISD_GEN;$('#iMsg').textContent='Testi ripristinati: premi Salva per confermarli.';};
+$('#iReset').onclick=()=>{$('#iLei').value=TPL_LEI;$('#iTu').value=TPL_TU;$('#iCLei').value=CONF_LEI;$('#iCTu').value=CONF_TU;$('#iDLei').value=DISD_LEI;$('#iDTu').value=DISD_TU;$('#iPLei').value=PAG_LEI;$('#iPTu').value=PAG_TU;$('#iPGen').value=PAG_GEN;$('#iGC').value=CONF_GEN;$('#iGP').value=PROM_GEN;$('#iGD').value=DISD_GEN;$('#iMsg').textContent='Testi ripristinati: premi Salva per confermarli.';};
 $('#bExp').onclick=()=>{doBackup();renderImp();};
 $('#bImp').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
@@ -1257,12 +1274,12 @@ $('#nav').addEventListener('click',e=>{
 });
 function showTab(t){
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
-  ['prom','agenda','paz','pag','msg','imp'].forEach(k=>$('#tab-'+k).classList.toggle('hide',k!==t));
+  ['prom','agenda','paz','pag','imp'].forEach(k=>$('#tab-'+k).classList.toggle('hide',k!==t));
   render();window.scrollTo(0,0);
 }
 function render(){
   const tab=document.querySelector('#nav button.on').dataset.tab;
-  ({prom:renderProm,agenda:renderAgenda,paz:renderPaz,pag:renderPag,msg:renderMsgTab,imp:renderImp})[tab]();
+  ({prom:renderProm,agenda:renderAgenda,paz:renderPaz,pag:renderPag,imp:renderImp})[tab]();
   banner();
 }
 load();save();
